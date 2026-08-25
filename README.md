@@ -1,1 +1,0 @@
-# BRMGC_pipeline
