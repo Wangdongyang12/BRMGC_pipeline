@@ -1,0 +1,10 @@
+﻿Table S2. Summary of bins from various binning strategies,,,,,,,
+Binning strategy,Concoct,Maxbin2,Metabat2,Semibin,Vamb,LSA,Pass
+Single-sample,,,,,,,
+        IDBA-UD,23418,23532,12790,22397,6450,,26947
+        MEGAHIT,22685,22207,12253,18935,5590,,
+        MetaSPAdes,23418,22208,12205,20007,5415,,
+Multi-sample,6644,6517,8978,,,,1969
+Unmapped-reads,1987,220,2689,,,,600
+Reads,,,,,,4205,626
+Note: Pass indicates the number of bins with completeness ≥ 50% and contamination ≤ 10%,,,,,,,
