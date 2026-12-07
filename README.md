@@ -4,7 +4,7 @@ This directory contains scripts related to the manuscript "Synergistic enzyme sy
 
 Before running, you must ensure that all required softwares and databases are installed successfully.
 
-![Image text](https://github.com/Wangdongyang12/BRMGC_pipeline/blob/main/Figure/image-20260826015712085.png)
+![Image text](https://github.com/Wangdongyang12/BRMGC_pipeline/blob/main/script2/image-20260826015712085.png)
 ---
 
 ## INSTALLATION
