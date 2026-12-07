@@ -1,0 +1,469 @@
+---
+title: "Figure2"
+author: "Wang Dongyang"
+date: "2026-12-02"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "D:\\Desktop\\RMD\\data")  # change your working directory
+```
+
+# Figure 2
+## 1:Loading required R packages
+```{r load R packages}
+library(ggtree)
+library(tidyverse)
+library(ggtreeExtra)
+library(TDbook)
+library(RColorBrewer)
+library(ggnewscale)
+library(patchwork)
+library(ggvenn)
+library(tidyverse)
+library(cowplot)
+library(grid)
+library(aplot)
+```
+
+## 2:import data
+
+```{r data1}
+tree <- read.csv("buffalo.tree",row.names = 1)
+sum_tax <- read.csv("./sum_tax_7_2.csv",row.names = 1)
+tRNA <- read.csv("./tRNA.csv",row.names = 1)
+rRNA <- read.csv("./rRNA.csv",row.names = 1)
+color = colorRampPalette(c(brewer.pal(10,"Set3"),brewer.pal(8,"Set2"),brewer.pal(8,"Pastel2")))(50)
+self <- read.table("./novel.csv",header = T)
+Unassigned <- read.table("./Unassigned.txt",header = T,sep ="\t")
+quality <-  read.csv("quality_report.csv",row.names = 1) 
+result <- read.csv("./8336_all_ANI_AF.csv",row.names = 1)
+```
+## 3:plot
+### Figure 2A
+```{r plot1,fig.show='asis'}
+p1 <- ggtree(tree, layout ="fan",size=0.3,open.angle = 90)
+p1$data %>% filter(isTip=="TRUE") %>% nrow()
+tip_name <- p1$data %>% filter(isTip=="TRUE") %>% pull(label)
+data_k <- p1$data %>% as.data.frame() %>% filter(isTip=="TRUE")
+sum_tax <- sum_tax %>% filter(bin_name %in% tip_name)
+kingdom <- sum_tax %>% select(1:2)
+sum_tax <- sum_tax %>% filter(bin_name %in% tip_name)
+kingdom <- sum_tax %>% select(1:2)
+p2 <- p1 %<+% kingdom
+data_k <- p2$data %>% as.data.frame() %>% filter(isTip=="TRUE")
+p3 <- p2 + geom_point(data=data_k,mapping = aes(x=x,y=y,fill=Kingdom),size=0.2,shape=21) +scale_fill_brewer(palette = "Set1")
+
+data1 <- p3$data %>% filter(isTip == "TRUE")
+phylum <- sum_tax %>% select(1,3)
+
+top9_phylum <- phylum %>% pull(Phylum) %>% table() %>% sort(decreasing = T) %>% names() %>% .[1:9]
+
+data2 <- left_join(data1,phylum,by = c("label"="bin_name"))
+data3 <- data2 %>% mutate(Phylum = if_else(Phylum %in% top9_phylum,Phylum,"Other"))
+top9_phylum <- c(top9_phylum,"Other")
+data3 <- data3 %>% mutate(Phylum = factor(Phylum,levels=top9_phylum ))
+
+p3 <- p2 + new_scale_fill()+ geom_hilight(data = data3,extendto = 1,to.bottom= T,mapping =  aes(node =node ,fill = Phylum,col=Phylum),alpha =1 ) + scale_fill_brewer(palette = "Set3") + 
+  scale_color_brewer(palette = "Set3") + guides(color="none",fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+p4 <- p3 + new_scale_fill() +new_scale_color()+ geom_point(data=data_k,mapping = aes(x=x,y=y,fill=Kingdom,color=Kingdom ),size=0.2,shape=21) +
+  scale_fill_brewer(palette = "Set1") +scale_color_brewer(palette = "Set1") + guides(color="none",fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+
+Class <- sum_tax %>% select(bin_name,Class)
+top_9_class <- Class %>% pull(Class) %>% table() %>% sort(decreasing = T) %>% .[1:9] %>% names()
+top_9_class <- c(top_9_class,"Other")
+
+Class <- Class %>% mutate(value=if_else(Class %in% top_9_class,Class,"Other"))
+Class <- Class %>% mutate(value = factor(value,levels=top_9_class))
+
+
+p5 <- p4 + new_scale_fill() + geom_fruit(data = Class,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.12,
+                                         axis.params = list(axis = "x", text = "Class",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = color[11:20])+labs(fill="Class") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+Order <- sum_tax %>% select(bin_name,Order)
+top_9_order <- Order %>% pull(Order) %>% table() %>% sort(decreasing = T) %>% .[1:9] %>% names()
+top_9_order <- c(top_9_order,"Other")
+
+Order <- Order %>% mutate(value=if_else(Order %in% top_9_order,Order,"Other"))
+Order <- Order %>% mutate(value = factor(value,levels=top_9_order))
+
+p6 <- p5 + new_scale_fill() + geom_fruit(data = Order,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.06,
+                                         axis.params = list(axis = "x", text = "Order",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = color[21:30])+labs(fill="Order") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+
+Family <- sum_tax %>% select(bin_name,Family)
+top_9_family <- Family %>% pull(Family) %>% table() %>% sort(decreasing = T) %>% .[1:9] %>% names()
+top_9_family <- c(top_9_family,"Other")
+
+
+Family <- Family %>% mutate(value=if_else(Family %in% top_9_family,Family,"Other"))
+Family <- Family %>% mutate(value = factor(value,levels=top_9_family))
+
+p7 <- p6 + new_scale_fill() + geom_fruit(data = Family,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.06,
+                                         axis.params = list(axis = "x", text = "Family",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = color[31:40])+labs(fill="Family") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+
+Genus <- sum_tax %>% select(bin_name,Genus)
+top_9_genus <- Genus %>% pull(Genus) %>% table() %>% sort(decreasing = T) %>% .[1:9] %>% names()
+top_9_genus <- c(top_9_genus,"Other")
+
+Genus <- Genus %>% mutate(value=if_else(Genus %in% top_9_genus,Genus,"Other"))
+Genus <- Genus %>% mutate(value = factor(value,levels=top_9_genus))
+
+p8 <- p7 + new_scale_fill() + geom_fruit(data = Genus,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.06,
+                                         axis.params = list(axis = "x", text = "Genus",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = color[41:50])+labs(fill="Genus") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+
+color_s <- c(brewer.pal(9,"Paired"),"grey50")
+
+
+Species <- sum_tax %>% select(bin_name,Species)
+top_9_species <- Species %>% pull(Species) %>% table() %>% sort(decreasing = T) %>% .[1:9] %>% names()
+top_9_species <- c(top_9_species,"Other")
+Species <- Species %>% mutate(value=if_else(Species %in% top_9_species,Species,"Other"))
+Species <- Species %>% mutate(value = factor(value,levels=top_9_species))
+
+p9 <- p8 + new_scale_fill() + geom_fruit(data = Species,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.06,
+                                         axis.params = list(axis = "x",text="Species",line.color="white",text.size=3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = color_s)+labs(fill="Species") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5)))
+
+
+tRNA <- tRNA %>% mutate(value = if_else(tRNA >=18,"a","b"))
+tRNA2 <- tRNA %>% mutate(value = if_else(tRNA >=18,10,0))
+p10 <- p9 + new_scale_fill() + geom_fruit(data = tRNA,geom = geom_tile,aes(y=id,fill=value),width=0.05,offset = 0.06,
+                                          axis.params = list(axis = "x", text = "tRNA",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = c("#FEB24C","transparent"))+labs(fill="tRNA") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5,col="black")))
+
+rRNA <- rRNA %>% filter(bin_name  %in% tip_name)
+rRNA <- rRNA %>% mutate(value = if_else(rRNA_5S>0 & rRNA_16S>0 & rRNA_23S >0,"True","Flase"))
+p11 <- p10 + new_scale_fill() + geom_fruit(data = rRNA,geom = geom_tile,aes(y=bin_name,fill=value),width=0.05,offset = 0.06,
+                                           axis.params = list(axis = "x", text = "rRNA",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = c("transparent","#A6D854"))+labs(fill="rRNA") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5,col="black")))
+
+name <- self %>% pull(V1)
+data_public <- data1 %>% mutate(value = if_else(label %in% name,"Self","Public"))
+data_public <- data_public %>% select(label,value)
+p12 <- p11 + new_scale_fill() + geom_fruit(data = data_public,geom = geom_tile,aes(y=label,fill=value),width=0.05,offset = 0.06,
+                                    axis.params = list(axis = "x", text = "From",line.color="white",text.size = 3,text.angle=-90,vjust=0.5,hjust=-0.2))+
+  scale_fill_manual(values = c("transparent","#BEBADA"))+labs(fill="From") +guides(fill = guide_legend(ncol = 2,override.aes =list(size =5,col="black")))
+
+p12
+```
+
+
+### Figure 2B
+```{r plot2,fig.show='asis'}
+tax_s <- Unassigned %>% pull(tax) %>% unique()
+
+p1 <- Unassigned %>% mutate(anno = total - unassigned) %>% mutate(map = 100 * anno/total) %>%filter(K == "Archaea") %>% 
+  filter(tax != "Kingdom") %>% mutate(tax=factor(tax,levels = rev(tax_s))) %>% 
+  ggplot(aes(x=tax,y=map)) + geom_col(fill = "#CCEBC5")  + coord_flip() +  scale_x_discrete(position = "top") +
+  scale_y_reverse()+ labs(x="") + 
+  theme_classic()+  theme(axis.title.x = element_blank(),
+                          axis.title = element_text(size = rel(1.5), face = "bold"),
+                          axis.text = element_text(
+                            size = rel(1),
+                            face = "bold",
+                            colour = "black"
+                          ),
+                          legend.title = element_text(
+                            size = rel(1.5),
+                            face = "bold",
+                            colour = "black"
+                          ),
+                          legend.text = element_text(
+                            size = rel(1),
+                            face = "bold",
+                            colour = "black"
+                          ))
+
+p2 <- Unassigned %>% mutate(anno = total - unassigned) %>% mutate(map = 100 * anno/total) %>%filter(K == "Bacteria") %>% 
+  filter(tax != "Kingdom") %>% mutate(tax=factor(tax,levels = rev(tax_s))) %>% 
+  ggplot(aes(x=tax,y=map)) + geom_col(fill ="#DECBE4")  + coord_flip() + labs(x="") +
+  theme_classic()+  theme(axis.title.x = element_blank(),
+                          axis.title = element_text(size = rel(1.5), face = "bold"),
+                          axis.text = element_text(
+                            size = rel(1),
+                            face = "bold",
+                            colour = "black"
+                          ),
+                          legend.title = element_text(
+                            size = rel(1.5),
+                            face = "bold",
+                            colour = "black"
+                          ),
+                          legend.text = element_text(
+                            size = rel(1),
+                            face = "bold",
+                            colour = "black"
+                          ))
+
+p1 + p2
+
+```
+
+### Figure 2C
+```{r plot3,fig.show='asis'}
+a <- sum_tax %>% pull(Phylum)
+b <- gsub("Bacillota_.*","Bacillota_ALL",a)
+c <- gsub("Bacillota$","Bacillota_ALL",b)
+
+sum_tax$Phylum <- c
+
+top10_p <- sum_tax %>% pull(Phylum) %>% table() %>% sort(decreasing = T) %>% head(10) %>% names()
+top11_p <- c(top10_p,"Unassigned")
+data_p <- sum_tax %>% mutate(p = if_else(Phylum %in% top11_p,Phylum,"Other")) %>% pull(p) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_1 <- data_p %>% mutate(tax = "phylum")
+
+
+top10_c <- sum_tax %>% pull(Class) %>% table() %>% sort(decreasing = T) %>% head(10) %>% names()
+top11_c <- c(top10_c,"Unassigned")
+data_c <- sum_tax %>% mutate(c = if_else(Class %in% top11_c,Class,"Other")) %>% pull(c) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_2 <- data_c %>% mutate(tax = "class")
+
+
+top10_o <- sum_tax %>% pull(Order) %>% table() %>% sort(decreasing = T) %>% head(10) %>% names()
+top11_o <- c(top10_o,"Unassigned")
+data_o <- sum_tax %>% mutate(o = if_else(Order %in% top11_o,Order,"Other")) %>% pull(o) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_3 <- data_o %>% mutate(tax = "order")
+
+top10_f <- sum_tax %>% pull(Family) %>% table() %>% sort(decreasing = T) %>% head(10) %>% names()
+top11_f <- c(top10_f,"Unassigned")
+data_f <- sum_tax %>% mutate(f = if_else(Family %in% top11_f,Family,"Other")) %>% pull(f) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_4 <- data_f %>% mutate(tax = "family")
+
+
+top10_g <- sum_tax %>% pull(Genus) %>% table() %>% sort(decreasing = T) %>% head(10) %>% names()
+top11_g <- c(top10_g,"Unassigned")
+data_g <- sum_tax %>% mutate(g = if_else(Genus %in% top11_g,Genus,"Other")) %>% pull(g) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_5 <- data_g %>% mutate(tax = "Genus")
+
+
+top11_s <- sum_tax %>% pull(Species) %>% table() %>% sort(decreasing = T) %>% head(11) %>% names()
+top10_s <- top11_s[-1]
+data_s <- sum_tax %>% mutate(s = if_else(Species %in% top11_s,Species,"Other")) %>% pull(s) %>% table() %>% sort(decreasing = T) %>% data.frame() %>% rename("name" = ".","num" = Freq)
+data_6 <- data_s %>% mutate(tax = "Species")
+
+data <- rbind(data_1,data_2,data_3,data_4,data_5,data_6)
+
+col <- c("#8DD3C7", "#FFFFB3", "#BEBADA", "#FB8072", "#80B1D3", "#FDB462", "#B3DE69", "#FCCDE5", "#CCEBC5", "#FFED6F", "#BC80BD", "#D9D9D9")
+col2 <- rep(col[1:10],times=6)
+col3 <- c(col2, "#BC80BD", "#D9D9D9")
+
+data %>% mutate(per = 100 * num / 14941) %>% filter(tax == "phylum") %>% pull(per) %>% sum()
+top10_s <- top11_s[-1]
+name_factor <- c(top10_p,top10_c,top10_o,top10_f,top10_g,top10_s,"Other","Unassigned")
+data %>% mutate(per = 100 * num / 14941) %>% mutate(tax = factor(tax,levels =c("phylum","class","order","family","Genus","Species"))) %>% 
+  mutate(name = factor(name,levels = name_factor)) %>% 
+  ggplot(aes(x=tax,y=per)) + geom_col(aes(fill = name),alpha=0.85) + scale_fill_manual(values =col3) + 
+  labs(y="Percentage (%)") + 
+  theme_bw()+  
+  theme(axis.title.x = element_blank(),
+        axis.title = element_text(size = rel(2), face = "bold"),
+        axis.text = element_text(
+          size = rel(1),
+          face = "bold",
+          colour = "black"
+        ),
+        legend.title = element_text(
+          size = rel(1.2),
+          face = "bold",
+          colour = "black"
+        ),
+        legend.text = element_text(
+          size = rel(0.7),
+          colour = "black"
+        ),
+        
+        axis.text.x = element_text(size = rel(1.5),
+                                   face = "bold",
+                                   colour = "black",
+                                   angle = 45,
+                                   hjust =1)
+  )
+```
+
+### Figure 2D
+```{r plot4,fig.show='asis'}
+id <- result %>% pull(query)
+id_n <- self %>% pull(V1)
+result2 <- sum_tax %>% filter(!bin_name %in% id) %>% filter(!bin_name %in% id_n) %>% mutate(ani = 100,AF=1,Source = "caoshidongwu") %>% select(bin_name,ani,AF,Source) %>% rename("query" ="bin_name" )
+
+result3 <- rbind(result,result2)
+
+data1 <- result3 %>% filter(ani >= 95 & AF*100 > 65) 
+
+data3 <- data1 %>% filter(ani>99) %>% mutate(group = "data3") 
+data4 <- data1 %>% filter(ani<=99) %>% mutate(group = "data4")
+data2 <- result %>% filter(!(query %in% data1$query)) %>% mutate(group = "data2") 
+data2 <- result %>% filter(!(query %in% data1$query)) %>% mutate(group = "data2") 
+
+data5 <- rbind(data3,data4,data2)
+
+data5 <- data5 %>% mutate(group2 = group) %>% mutate(Source = factor(Source,levels = c("gtdbtk","genbank","caoshidongwu")))
+p <- result3 %>% mutate(Source = factor(Source,levels = c("gtdbtk","genbank","caoshidongwu"))) %>% 
+  ggplot(aes(x=ani,y=AF*100)) + 
+  geom_point(data =data5,aes(x=ani,y=AF*100,shape=Source,fill=group,size=group2,col=group)) +
+  geom_hline(yintercept = 65,linetype = "dashed",linewidth=1.2)+
+  geom_vline(xintercept = c(99,95),linetype = "dashed",linewidth=1.2)+
+  labs(x = "Average nuleotide identity (%)",y="Aligned fraction (%)",shape = "Source",fill="ANI and AF",size="")+
+  scale_y_continuous(expand = c(0,0)) + 
+  scale_size_manual(values = c(1,0.3,0.5)) + 
+  scale_shape_manual(values = c(21,22,24),labels = c("GTDB-TK","GenBank","Herbivorous MAGs"))+
+  scale_fill_manual(values = c("#E41A1C","grey70","#377EB8"),labels = c(" ANI<95% | AF<65%"," ANI≥95% & AF≥65%"," ANI≥99% & AF≥65%")) +
+  scale_color_manual(values = c("#E41A1C","grey70","#377EB8"))+
+  scale_size_manual(values = c(1,0.3,0.45),labels=c("","",""))+ guides(size = "none",color="none") +
+  theme_test() +  guides(shape = guide_legend(override.aes = list(fill= "black",size = 5)),fill=guide_legend(override.aes = list(shape=21,size = 5))) +
+  theme(axis.title = element_text( size = 20))
+p
+```
+
+### Figure 2E
+```{r plot6,fig.show='asis'}
+result <- read.csv("./3E.csv",row.names = 1)
+p <- result %>% group_by(source) %>% summarise(num = n(),.groups = "drop") %>% 
+  ggplot(aes(x=source,y=num)) + geom_col(aes(fill = source),alpha = 0.85,width = 0.8) + scale_fill_brewer(palette = "Set2") +
+  theme_bw() + labs(x="",y="Number of aligned MAGs") +  
+  scale_y_continuous(expand = expansion(mult = c(0,0.1))) + guides(fill = "none") +
+  theme(
+    plot.title = element_text(
+      size = rel(2),
+      face = "bold",
+      hjust = 0.5,
+      lineheight = 0.5
+    ),
+    axis.title = element_text(size = rel(1.5), face = "bold"),
+    axis.text = element_text(
+      size = rel(1),
+      face = "bold",
+      colour = "black"
+    ),
+    axis.text.x = element_text(
+      hjust = 1,angle = 45
+    ),
+    legend.title = element_text(
+      size = rel(1.5),
+      face = "bold",
+      colour = "black"
+    ),
+    legend.text = element_text(
+      size = rel(1),
+      face = "bold",
+      colour = "black"
+    )
+  )
+p
+
+caoshidongwu <- result %>% filter(source == "caoshidongwu") %>% pull(bin_name)
+genbank <- result %>% filter(source == "genbank") %>% pull(bin_name)
+gtdbtk <- result %>% filter(source == "gtdbtk") %>% pull(bin_name)
+sets <- list(
+  caoshidongwu = caoshidongwu,
+  genbank = genbank,
+  gtdbtk = gtdbtk
+)
+patterns<-list(
+  radialGradient(c("white","#66C2A5"),group=F),
+  radialGradient(c("white","#FC8D62"),group=FALSE),
+  radialGradient(c("white","#8DA0CB"),group=FALSE))
+
+
+p2 <- sets %>% 
+  ggvenn(show_percentage=T,show_elements=F,label_sep=",",
+         digits=1,stroke_color=NA,text_color = "black") +scale_fill_manual(values=patterns) +
+  theme(
+    plot.title = element_text(
+      size = rel(2),
+      face = "bold",
+      hjust = 0.5,
+      lineheight = 0.5
+    ),
+    axis.title = element_text(size = rel(1.5), face = "bold"),
+    axis.text = element_text(
+      size = rel(1),
+      face = "bold",
+      colour = "black"
+    ),
+    axis.text.x = element_text(
+      hjust = 1,angle = 45
+    ),
+    legend.title = element_text(
+      size = rel(1.5),
+      face = "bold",
+      colour = "black"
+    ),
+    legend.text = element_text(
+      size = rel(1),
+      face = "bold",
+      colour = "black"
+    )
+  ) + theme_void()
+p2
+```
+
+
+### Figure 2F
+```{r plot7,fig.show='asis'}
+data <- read.table("./novel_total_num.txt",header = T,sep = "\t")
+data1 <- data %>% filter(name == "Total") %>% mutate(value = -value)
+data2 <- data %>% filter(name == "Self")
+data <- rbind(data1,data2)
+class1 <- c("Phylum","Class","Order","Family","Genus","Species")
+data <- data %>% mutate(tax = factor(tax,levels = rev(class1)))
+p1 <- data %>% ggplot(aes(x=tax,y=value)) + geom_col(aes(fill = name),alpha=0.5,width = 0.7) + 
+  geom_text(aes(label = abs(value)))+coord_flip() +
+  scale_y_continuous(limits = c(-250,500),oob = scales::squish,expand = c(0,0)) + scale_fill_brewer(palette = "Dark2")+
+  labs(y= "Number of Taxonomic Ranks",fill = "Type") +
+  theme_bw() + theme(axis.title.y  = element_blank(),axis.text.y = element_blank(),axis.ticks.y =  element_blank(),
+                     axis.title = element_text(size = rel(1.5), face = "bold"),
+                     axis.text = element_text(
+                       size = rel(1),
+                       face = "bold",
+                       colour = "black"
+                     ),
+                     legend.title = element_text(
+                       size = rel(1.5),
+                       face = "bold",
+                       colour = "black"
+                     ),
+                     legend.text = element_text(
+                       size = rel(1),
+                       face = "bold",
+                       colour = "black"
+                     ),)
+
+data_2 <- data %>% filter(value <=-250)
+data_3 <- data %>% filter(value <=-250)
+data_2 <- data_2 %>%
+  complete(tax = factor(tax, levels = rev(class1)), fill = list(value = 0, name = NA))
+p2 <- ggplot(data = data,aes(x=tax)) + geom_col(data = data_2,aes(y=value),fill = "#D95F02",alpha=0.5,width = 0.7)+
+  geom_text(data= data_3,aes(x=tax,y=value,label = abs(value)))+coord_flip() +
+  scale_y_continuous(limits = c(-2300,-500),oob = scales::squish,expand = c(0,0),
+                     breaks = c(-1000,-2200)) + guides(fill = "none")+ theme_bw() +
+  theme(axis.title = element_blank(),
+        axis.text = element_text(
+          size = rel(1),
+          face = "bold",
+          colour = "black"
+        ),
+        legend.title = element_text(
+          size = rel(1.5),
+          face = "bold",
+          colour = "black"
+        ),
+        legend.text = element_text(
+          size = rel(1),
+          face = "bold",
+          colour = "black"
+        ))
+
+p1 %>% insert_left(p2,width = 0.3)
+```
+
